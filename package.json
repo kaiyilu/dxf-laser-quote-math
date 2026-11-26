@@ -1,0 +1,32 @@
+{
+  "name": "dxf-laser-quote-math",
+  "version": "1.0.0",
+  "description": "Zero-dependency JavaScript/Node.js solvers for DXF LWPOLYLINE bulge arc length, AutoCAD Arbitrary Axis OCS-to-WCS transforms, 2-core contour pierce counting, and cent-exact laser cutting cost estimation.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node ./src/index.mjs"
+  },
+  "keywords": [
+    "dxf",
+    "laser-cutting",
+    "lwpolyline-bulge",
+    "sheet-metal",
+    "cad-geometry",
+    "arbitrary-axis-algorithm",
+    "pierce-count",
+    "cnc-quoting",
+    "computational-geometry"
+  ],
+  "author": "Kaiyi Lu (https://github.com/kaiyilu)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaiyilu/dxf-laser-quote-math.git"
+  },
+  "homepage": "https://kaiyilu.github.io/dxf-laser-quote-math/",
+  "license": "MIT"
+}

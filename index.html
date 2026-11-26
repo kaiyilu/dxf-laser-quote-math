@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" />
+  <title>DXF Laser Quote Math — Bulge Arcs, OCS Transforms &amp; Pierce Count</title>
+  <meta name="description" content="Zero-dependency JavaScript equations and live interactive verifier for DXF LWPOLYLINE bulge arc length, AutoCAD OCS transforms, and laser cutting cost math." />
+  <link rel="canonical" href="https://kaiyilu.github.io/dxf-laser-quote-math/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="DXF Laser Quote Math — LWPOLYLINE Bulge Arcs, OCS Transforms &amp; Laser Cycle Time" />
+  <meta property="og:description" content="Open-source JavaScript specification and live verifier for DXF group-code 42 bulge arcs, 1/64 Arbitrary Axis OCS-to-WCS transforms, 2-core pierce counting, and cent-exact quoting." />
+  <meta property="og:url" content="https://kaiyilu.github.io/dxf-laser-quote-math/" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "DXF Laser Quote Math: LWPOLYLINE Bulge Arcs, AutoCAD Arbitrary Axis Transforms & 2-Core Pierce Counting",
+        "description": "Engineering specification and zero-dependency ES module for 2D DXF laser cutting path length, OCS extrusion normalization, segment deduplication, and cent-exact RFQ cost estimation.",
+        "author": {
+          "@type": "Person",
+          "name": "Kaiyi Lu",
+          "url": "https://kaiyilu.github.io/"
+        },
+        "url": "https://kaiyilu.github.io/dxf-laser-quote-math/",
+        "proficiencyLevel": "Expert"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "dxf-laser-quote-math",
+        "codeRepository": "https://github.com/kaiyilu/dxf-laser-quote-math",
+        "programmingLanguage": "JavaScript",
+        "runtimePlatform": "Node.js & Browser ES Modules",
+        "license": "https://opensource.org/licenses/MIT"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is arc length calculated from a DXF LWPOLYLINE group-code 42 bulge value?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In Autodesk DXF, bulge b equals tan(theta / 4), where theta is the included arc sweep angle in radians. Given vertex chord length c, sweep angle is theta = 4 * atan(|b|), radius is R = c * (1 + b^2) / (4 * |b|), and exact cut arc length is R * theta."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why do SolidWorks bottom-face flat-pattern DXFs mirror holes unless group codes 210/220/230 are applied?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Planar DXF entities such as CIRCLE, ARC, and LWPOLYLINE are stored in an Object Coordinate System (OCS) defined by extrusion normal (210, 220, 230). When normal Z is -1, AutoCAD's 1/64 Arbitrary Axis Algorithm sets OCS X_axis = (-1, 0, 0), negating X coordinates when mapped back to World Coordinates."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does pierce count dominate laser cutting cost on perforated sheet metal plates?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every closed inner cutout requires a stationary assist-gas pierce dwell of 0.2 to 1.8 seconds plus copper nozzle spatter wear before beam traverse begins. On multi-hole brackets or vent panels, 40+ pierces often exceed linear perimeter cutting time."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #0369a1;
+      --accent-soft: #f0f9ff;
+      --code-bg: #0f172a;
+      --code-ink: #f8fafc;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.62;
+    }
+    header, main, footer { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+    header { padding: 36px 20px 24px; border-bottom: 1px solid var(--line); }
+    .kicker { font: 600 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 0 0 8px; }
+    h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.22; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .lede { color: var(--muted); margin: 0 0 16px; max-width: 74ch; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px 16px; font: 600 13px/1.4 var(--mono); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    section { padding: 28px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-size: 1.25rem; margin: 0 0 10px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 14px 0; }
+    .grid2 { display: grid; gap: 14px; }
+    @media (min-width: 720px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: 14px var(--mono); margin-bottom: 10px; }
+    .out { background: var(--accent-soft); border: 1px solid #bae6fd; border-radius: 8px; padding: 14px; font: 13.5px/1.6 var(--mono); }
+    pre { background: var(--code-bg); color: var(--code-ink); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font: 13px/1.5 var(--mono); }
+    code { font-family: var(--mono); font-size: 0.9em; background: #e2e8f0; padding: 1px 5px; border-radius: 4px; }
+    pre code { background: transparent; padding: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    footer { padding: 24px 20px 44px; color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Open-Source CAD Specification · MIT ES Module</p>
+    <h1>DXF Laser Quote Math: LWPOLYLINE Bulge Arcs, OCS Transforms &amp; 2-Core Pierce Counting</h1>
+    <p class="lede">Zero-dependency JavaScript equations and interactive verifier for 2D sheet-metal DXF arc integration, AutoCAD group-code <code>210/220/230</code> Arbitrary Axis normalization, duplicate segment pruning, and cent-exact laser job-shop quoting.</p>
+    <div class="links">
+      <a href="https://github.com/kaiyilu/dxf-laser-quote-math">GitHub Repository &rarr;</a>
+      <a href="https://lasercuttingcostcalculator.com/">Live DXF &amp; SVG Laser Cost Calculator &rarr;</a>
+      <a href="https://kaiyilu.github.io/">Engineering Index</a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. Interactive DXF Bulge Arc &amp; Cycle-Time Verifier</h2>
+      <p>Test Autodesk DXF group-code <code>42</code> bulge (<code>b = tan(&theta;/4)</code>) arc vs. straight chord error alongside fiber/CO2 pierce + traverse cycle costing:</p>
+      <div class="card grid2">
+        <div>
+          <label for="chord">Vertex Chord Distance c (mm)</label>
+          <input id="chord" type="number" value="40" min="0.1" step="1" />
+          <label for="bulge">DXF Group-Code 42 Bulge b (1.0 = 180° semicircle, 0.4142 = 90° fillet)</label>
+          <input id="bulge" type="number" value="1" step="0.05" />
+          <label for="pierces">Closed Contours / Pierces (count)</label>
+          <input id="pierces" type="number" value="6" min="1" step="1" />
+          <label for="speed">Laser Feed Speed (mm/min) — e.g. 3400 for 3mm Mild Steel</label>
+          <input id="speed" type="number" value="3400" min="50" step="100" />
+        </div>
+        <div class="out" id="liveOut">Computing...</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Governing DXF Geometry &amp; Quoting Equations</h2>
+      <div class="card">
+        <h3>Group-Code 42 Bulge Integration</h3>
+        <pre><code>theta_rad  = 4 * Math.atan(Math.abs(bulge))
+radius_mm  = (chord * (1 + bulge * bulge)) / (4 * Math.abs(bulge))
+arc_len_mm = radius_mm * theta_rad
+center_xy  = midpoint + ((1 - bulge * bulge) / (4 * bulge)) * [-dy, dx]</code></pre>
+        <h3>AutoCAD 1/64 Arbitrary Axis Algorithm (OCS 210/220/230 &rarr; WCS)</h3>
+        <pre><code>Ax = (Math.abs(Nx) &lt; 1/64 &amp;&amp; Math.abs(Ny) &lt; 1/64)
+  ? normalize(cross([0, 1, 0], N))
+  : normalize(cross([0, 0, 1], N));
+Ay = normalize(cross(N, Ax));
+P_wcs = x * Ax + y * Ay + z * N;</code></pre>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Sheet Material &amp; Thickness</th>
+            <th>Laser Source</th>
+            <th>Feed Speed</th>
+            <th>Pierce Dwell</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Mild Steel 1.5 mm (16 ga)</td><td>3 kW Fiber (N2 / Air)</td><td>6,800 mm/min</td><td>0.25 s</td></tr>
+          <tr><td>Mild Steel 3.0 mm (11 ga)</td><td>3 kW Fiber (O2 / N2)</td><td>3,400 mm/min</td><td>0.55 s</td></tr>
+          <tr><td>Mild Steel 6.0 mm (1/4 in)</td><td>3–6 kW Fiber (O2)</td><td>1,650 mm/min</td><td>1.20 s</td></tr>
+          <tr><td>304 Stainless 2.0 mm (14 ga)</td><td>3 kW Fiber (High-PSI N2)</td><td>4,600 mm/min</td><td>0.40 s</td></tr>
+          <tr><td>5052 Aluminum 3.0 mm</td><td>3–6 kW Fiber (N2)</td><td>3,800 mm/min</td><td>0.50 s</td></tr>
+          <tr><td>Cast Acrylic 3.0 mm (1/8 in)</td><td>130 W CO2</td><td>1,500 mm/min</td><td>0.20 s</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>3. Production Browser Workbench</h2>
+      <div class="card">
+        <p>Need to inspect real 2D <code>.dxf</code> and <code>.svg</code> drawings locally in your browser without uploading customer CAD files to a cloud vendor?</p>
+        <ul>
+          <li><a href="https://lasercuttingcostcalculator.com/"><strong>LaserQuote Studio — Free DXF &amp; SVG Laser Cutting Cost Calculator</strong></a>: Client-side <code>$INSUNITS</code> unit guard, OCS block expansion, <code>0.05 mm</code> open-loop blueprint preview, and custom shop-rate presets.</li>
+          <li><a href="https://lasercuttingcostcalculator.com/pricing/"><strong>Multi-Part Batch RFQ &amp; White-Label PDF/CSV Exporter</strong></a>: Up to 50-part batch quotes, client-facing white-label PDF/HTML quote sheets, and cent-reconciled margin CSVs.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>MIT License &copy; 2026 Kaiyi Lu</span>
+    <span><a href="https://kaiyilu.github.io/">kaiyilu.github.io</a> &middot; <a href="https://github.com/kaiyilu/dxf-laser-quote-math">GitHub Source</a></span>
+  </footer>
+
+  <script type="module">
+    const els = ["chord", "bulge", "pierces", "speed"].map((id) => document.getElementById(id));
+    const out = document.getElementById("liveOut");
+    function render() {
+      const c = Math.max(0.1, Number(els[0].value) || 40);
+      const b = Number(els[1].value) || 0;
+      const p = Math.max(1, Math.round(Number(els[2].value) || 1));
+      const v = Math.max(10, Number(els[3].value) || 3400);
+      const absB = Math.abs(b);
+      const theta = absB < 1e-9 ? 0 : 4 * Math.atan(absB);
+      const radius = absB < 1e-9 ? Infinity : (c * (1 + absB * absB)) / (4 * absB);
+      const arcLen = absB < 1e-9 ? c : radius * theta;
+      const errPct = ((arcLen - c) / arcLen) * 100;
+      const totalPath = arcLen * 2 + 120;
+      const cutSec = (totalPath / v) * 60;
+      const pierceSec = p * 0.55;
+      out.innerHTML = [
+        `Sweep Angle θ : ${((theta * 180) / Math.PI).toFixed(2)}° (${theta.toFixed(4)} rad)`,
+        `Arc Radius R  : ${Number.isFinite(radius) ? radius.toFixed(3) + " mm" : "∞ (straight)"}`,
+        `True Arc Len  : ${arcLen.toFixed(3)} mm (vs ${c.toFixed(2)} mm chord)`,
+        `Chord Underest: -${errPct.toFixed(2)}% path error if bulge ignored`,
+        `Sample Slot   : ${totalPath.toFixed(1)} mm path + ${p} pierces`,
+        `Cycle Time    : ${cutSec.toFixed(2)}s traverse + ${pierceSec.toFixed(2)}s pierce = ${(cutSec + pierceSec).toFixed(2)}s`
+      ].join("<br/>");
+    }
+    els.forEach((el) => el.addEventListener("input", render));
+    render();
+  </script>
+</body>
+</html>
